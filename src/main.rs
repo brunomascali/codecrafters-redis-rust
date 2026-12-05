@@ -59,7 +59,7 @@ fn main() -> Result<(), io::Error> {
                                     break;
                                 }
                                 Ok(_n) => {
-                                    conn.write_all(b"PONG")?;
+                                    conn.write_all(b"+PONG\r\n")?;
                                 }
                                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => break, // drained
                                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
