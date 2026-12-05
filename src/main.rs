@@ -12,8 +12,6 @@ use std::{
 use mio::{Events, Interest, Poll, Token, net::TcpStream};
 use mio::{event::Event, net::TcpListener};
 
-// pub mod event_loop;
-
 fn main() -> Result<(), io::Error> {
     let mut poll = Poll::new().unwrap();
     let addr: SocketAddr = "127.0.0.1:6379".parse().unwrap();
@@ -61,7 +59,7 @@ fn main() -> Result<(), io::Error> {
                                 Ok(_n) => {
                                     conn.write_all(b"+PONG\r\n")?;
                                 }
-                                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break, // drained
+                                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
                                 Err(_) => {
                                     closed = true;
