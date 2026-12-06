@@ -76,12 +76,12 @@ impl Engine {
         if let Some(e) = self.keyspace.get(&key) {
             if let List(list) = &e.value {
                 let a = if a < 0 {
-                    max(list.len() - (a as usize), 0)
+                    max(list.len() as isize - a, 0) as usize
                 } else {
                     a as usize
                 };
                 let b = if b < 0 {
-                    max(list.len() - (b as usize), 0)
+                    max(list.len() as isize - b, 0) as usize
                 } else {
                     b as usize
                 };
