@@ -74,7 +74,7 @@ impl Engine {
 
         if let Some(e) = self.keyspace.get(&key) {
             if let List(list) = &e.value {
-                for element in list {
+                for element in &list[a..=b] {
                     values.push(Value::String(element.clone()));
                 }
             }
