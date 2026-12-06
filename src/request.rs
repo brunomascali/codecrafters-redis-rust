@@ -117,6 +117,7 @@ impl Encode for Request {
                         Value::List(_) => None,
                     })
                     .collect();
+                println!("items: {:?}", items);
                 Resp::Array(items).encode(w)?;
                 Ok(0)
             }
