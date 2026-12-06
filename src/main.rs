@@ -81,8 +81,10 @@ fn main() -> Result<(), io::Error> {
                                             Request::SetExpiry(var, value, expiry) => {
                                                 engine.set_with_expiry(var, value, expiry);
                                             }
-                                            Request::RPush(key, value) => {
-                                                engine.rpush(key, value);
+                                            Request::RPush(key, values) => {
+                                                for value in values {
+                                                    engine.rpush(key.clone(), value);
+                                                }
                                             }
                                             _ => {}
                                         }

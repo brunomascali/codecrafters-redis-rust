@@ -33,14 +33,14 @@ pub enum Request {
     Set(String, String),
     SetExpiry(String, String, Instant),
     Get(String),
-    RPush(String, String),
+    RPush(String, Vec<String>),
 }
 
 impl Request {
     pub fn from_resp(resp: &Resp) -> Option<Self> {
         match resp {
             Resp::String(s) if s.eq_ignore_ascii_case("ping") => Some(Self::Ping),
-            Resp::Array(parts) => match parts.as_slice() {
+            Resp::Array(parts) => match &parts.as_slice()[0..=4] {
                 [cmd] if cmd.eq_ignore_ascii_case("ping") => Some(Self::Ping),
                 [cmd, arg] if cmd.eq_ignore_ascii_case("echo") => Some(Self::Echo(arg.clone())),
                 [cmd, a, b] if cmd.eq_ignore_ascii_case("set") => {
@@ -49,20 +49,21 @@ impl Request {
                 [cmd, a, b, c, d]
                     if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("ex") =>
                 {
-                    let seconds = u64::from_str_radix(d, 10).unwrap();
+                    let seconds = u64::from_str_radix(&d, 10).unwrap();
                     let expiration = Instant::now() + Duration::from_secs(seconds);
                     Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
                 }
                 [cmd, a, b, c, d]
                     if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("px") =>
                 {
-                    let millis = u64::from_str_radix(d, 10).unwrap();
+                    let millis = u64::from_str_radix(&d, 10).unwrap();
                     let expiration = Instant::now() + Duration::from_millis(millis);
                     Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
                 }
                 [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
-                [cmd, a, b] if cmd.eq_ignore_ascii_case("rpush") => {
-                    Some(Self::RPush(a.clone(), b.clone()))
+                [cmd, a] if cmd.eq_ignore_ascii_case("rpush") => {
+                    let values = parts.as_slice()[2..].to_vec();
+                    Some(Self::RPush(a.clone(), values))
                 }
                 _ => None,
             },
