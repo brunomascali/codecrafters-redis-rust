@@ -50,15 +50,15 @@ impl Engine {
         }
     }
 
-    pub fn pop(&mut self, key: &str) -> Option<String> {
+    pub fn lpop(&mut self, key: &str) -> Option<String> {
         match self.keyspace.get_mut(key) {
             Some(entry) => match &mut entry.value {
                 List(items) => {
                     return items.pop_front();
                 }
-                Value::String(_) => todo!(),
+                Value::String(_) => None,
             },
-            _ => todo!(),
+            _ => None,
         }
     }
 

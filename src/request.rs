@@ -38,7 +38,7 @@ pub enum Request {
     LPush(String, Vec<String>),
     LRange(String, isize, isize),
     LLen(String),
-    LPop(String),
+    LPop(String, Option<usize>),
 }
 
 impl Request {
@@ -88,7 +88,11 @@ impl Request {
                 Some(Self::LRange(a.clone(), b, c))
             }
             [cmd, a] if cmd.eq_ignore_ascii_case("llen") => Some(Self::LLen(a.clone())),
-            [cmd, a] if cmd.eq_ignore_ascii_case("lpop") => Some(Self::LPop(a.clone())),
+            [cmd, a] if cmd.eq_ignore_ascii_case("lpop") => Some(Self::LPop(a.clone(), None)),
+            [cmd, a, b] if cmd.eq_ignore_ascii_case("lpop") => {
+                let n = usize::from_str_radix(&b, 10).unwrap();
+                Some(Self::LPop(a.clone(), Some(n)))
+            }
             _ => None,
         }
     }
@@ -138,9 +142,27 @@ impl Encode for Request {
                 Some(Value::List(l)) => w.write(format!(":{}\r\n", l.len()).as_bytes()),
                 _ => w.write(b":0\r\n"),
             },
-            LPop(key) => match engine.pop(key) {
-                Some(s) => w.write(format!("${}\r\n{}\r\n", s.len(), s).as_bytes()),
-                None => todo!(),
+            LPop(key, n) => match n {
+                Some(n) => {
+                    let mut v = Vec::with_capacity(*n);
+
+                    for _ in 0..*n {
+                        if let Some(s) = engine.lpop(key) {
+                            v.push(s);
+                        } else {
+                            break;
+                        }
+                    }
+                    let mut bytes = w.write(format!("*{}\r\n", v.len()).as_bytes())?;
+                    for a in v {
+                        bytes += w.write(format!("${}\r\n{}\r\n", a.len(), a).as_bytes())?;
+                    }
+                    Ok(bytes)
+                }
+                None => match engine.lpop(key) {
+                    Some(s) => w.write(format!("${}\r\n{}\r\n", s.len(), s).as_bytes()),
+                    None => todo!(),
+                },
             },
         }
     }
