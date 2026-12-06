@@ -96,7 +96,7 @@ fn main() -> Result<(), io::Error> {
                                             }
                                             _ => {}
                                         }
-                                        req.encode(conn, &engine)?;
+                                        req.encode(conn, &mut engine)?;
                                     } else {
                                         println!("Error during parsing");
                                         break;
