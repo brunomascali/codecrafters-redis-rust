@@ -55,7 +55,7 @@ impl Encode for Request {
             Request::Ping => w.write(b"+PONG\r\n"),
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
             Set(_, _) => w.write(b"+OK\r\n"),
-            Get(v) => w.write(format!("{}", engine.get_var(v)).as_bytes()),
+            Get(v) => w.write(format!("+{}\r\n", engine.get_var(v)).as_bytes()),
         }
     }
 }
