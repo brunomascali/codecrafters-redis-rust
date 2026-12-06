@@ -50,6 +50,18 @@ impl Engine {
         }
     }
 
+    pub fn pop(&mut self, key: &str) -> String {
+        match self.keyspace.get_mut(key) {
+            Some(entry) => match &mut entry.value {
+                List(items) => {
+                    return items.pop().unwrap_or("$-1\r\n".to_string());
+                }
+                Value::String(_) => todo!(),
+            },
+            _ => todo!(),
+        }
+    }
+
     pub fn rpush(&mut self, key: String, value: String) -> Option<usize> {
         if self.keyspace.get(&key).is_some_and(Entry::is_expired) {
             self.keyspace.remove(&key);

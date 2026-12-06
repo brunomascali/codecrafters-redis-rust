@@ -38,6 +38,7 @@ pub enum Request {
     LPush(String, Vec<String>),
     LRange(String, isize, isize),
     LLen(String),
+    LPop(String),
 }
 
 impl Request {
@@ -87,6 +88,7 @@ impl Request {
                 Some(Self::LRange(a.clone(), b, c))
             }
             [cmd, a] if cmd.eq_ignore_ascii_case("llen") => Some(Self::LLen(a.clone())),
+            [cmd, a] if cmd.eq_ignore_ascii_case("lpop") => Some(Self::LPop(a.clone())),
             _ => None,
         }
     }
@@ -136,6 +138,7 @@ impl Encode for Request {
                 Some(Value::List(l)) => w.write(format!(":{}\r\n", l.len()).as_bytes()),
                 _ => w.write(b":0\r\n"),
             },
+            LPop(_) => todo!(),
         }
     }
 }
