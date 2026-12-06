@@ -1,6 +1,7 @@
 #![allow(unused_imports)]
 use std::{
     collections::HashMap,
+    env::VarError,
     io::{self, Read, Write},
     net::SocketAddr,
     rc::Rc,
@@ -14,10 +15,12 @@ use mio::{event::Event, net::TcpListener};
 use nom::AsBytes;
 
 use crate::{
+    engine::Engine,
     request::{Encode, Request},
     resp::parse,
 };
 
+pub mod engine;
 pub mod request;
 pub mod resp;
 
@@ -27,6 +30,7 @@ fn main() -> Result<(), io::Error> {
     let mut listener = TcpListener::bind(addr).unwrap();
     const SERVER: Token = Token(0);
     let mut next = 1;
+    let mut engine = Engine::new();
 
     let mut events = &mut Events::with_capacity(1024);
 
@@ -70,7 +74,13 @@ fn main() -> Result<(), io::Error> {
                                     let (_input, resp) = parse(&input).unwrap();
                                     let request = Request::from_resp(&resp);
                                     if let Some(req) = request {
-                                        req.encode(conn)?;
+                                        match req.clone() {
+                                            Request::Set(var, value) => {
+                                                engine.set_var(var, value);
+                                            }
+                                            _ => {}
+                                        }
+                                        req.encode(conn, &engine)?;
                                     } else {
                                         println!("Error during parsing");
                                         break;

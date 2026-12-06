@@ -17,12 +17,14 @@ use nom::{
     sequence::{delimited, preceded, terminated},
 };
 
-use crate::{request::Request::Echo, resp::Resp};
+use crate::{engine::Engine, request::Request::*, resp::Resp};
 
 #[derive(Debug, Clone)]
 pub enum Request {
     Ping,
     Echo(String),
+    Set(String, String),
+    Get(String),
 }
 
 impl Request {
@@ -32,6 +34,10 @@ impl Request {
             Resp::Array(parts) => match parts.as_slice() {
                 [cmd] if cmd.eq_ignore_ascii_case("ping") => Some(Self::Ping),
                 [cmd, arg] if cmd.eq_ignore_ascii_case("echo") => Some(Self::Echo(arg.clone())),
+                [cmd, a, b] if cmd.eq_ignore_ascii_case("set") => {
+                    Some(Self::Set(a.clone(), b.clone()))
+                }
+                [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
                 _ => None,
             },
             _ => None,
@@ -40,14 +46,16 @@ impl Request {
 }
 
 pub trait Encode {
-    fn encode<W: Write>(&self, w: &mut W) -> io::Result<usize>;
+    fn encode<W: Write>(&self, w: &mut W, engine: &Engine) -> io::Result<usize>;
 }
 
 impl Encode for Request {
-    fn encode<W: Write>(&self, w: &mut W) -> io::Result<usize> {
+    fn encode<W: Write>(&self, w: &mut W, engine: &Engine) -> io::Result<usize> {
         match self {
             Request::Ping => w.write(b"+PONG\r\n"),
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
+            Set(_, _) => w.write(b"+OK\r\n"),
+            Get(v) => w.write(format!("{}", engine.get_var(v).unwrap()).as_bytes()),
         }
     }
 }
