@@ -1,9 +1,17 @@
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    time::{self, Instant},
+};
 
 use crate::resp::Resp;
 
+struct Variable {
+    value: String,
+    expiry: Option<Instant>,
+}
+
 pub struct Engine {
-    pub variables: HashMap<String, String>,
+    pub variables: HashMap<String, Variable>,
 }
 
 impl Engine {
@@ -13,13 +21,26 @@ impl Engine {
         }
     }
 
-    pub fn set_var(&mut self, name: String, resp: String) {
-        self.variables.insert(name, resp);
+    pub fn set_var(&mut self, name: String, value: String) {
+        self.variables.insert(
+            name,
+            Variable {
+                value,
+                expiry: None,
+            },
+        );
     }
 
+    pub fn set_expiryng_var(&mut self, name: String, value: String, expiry: Option<Instant>) {
+        self.variables.insert(name, Variable { value, expiry });
+    }
     pub fn get_var(&self, name: &str) -> String {
         if let Some(v) = self.variables.get(name) {
-            v.clone()
+            match v.expiry {
+                Some(t) if t < Instant::now() => v.value.clone(),
+                Some(_) => "$-1\r\n".to_owned(),
+                None => todo!(),
+            }
         } else {
             "$-1\r\n".to_owned()
         }

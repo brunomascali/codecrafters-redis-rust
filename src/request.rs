@@ -1,6 +1,7 @@
 use std::{
     array,
     io::{self, Write},
+    time::{Duration, Instant},
 };
 
 use nom::{
@@ -24,6 +25,7 @@ pub enum Request {
     Ping,
     Echo(String),
     Set(String, String),
+    SetExpiry(String, String, Instant),
     Get(String),
 }
 
@@ -36,6 +38,20 @@ impl Request {
                 [cmd, arg] if cmd.eq_ignore_ascii_case("echo") => Some(Self::Echo(arg.clone())),
                 [cmd, a, b] if cmd.eq_ignore_ascii_case("set") => {
                     Some(Self::Set(a.clone(), b.clone()))
+                }
+                [cmd, a, b, c, d]
+                    if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("ex") =>
+                {
+                    let seconds = u64::from_str_radix(d, 10).unwrap();
+                    let expiration = Instant::now() + Duration::from_secs(seconds);
+                    Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
+                }
+                [cmd, a, b, c, d]
+                    if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("px") =>
+                {
+                    let millis = u64::from_str_radix(d, 10).unwrap();
+                    let expiration = Instant::now() + Duration::from_millis(millis);
+                    Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
                 }
                 [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
                 _ => None,
@@ -55,6 +71,7 @@ impl Encode for Request {
             Request::Ping => w.write(b"+PONG\r\n"),
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
             Set(_, _) => w.write(b"+OK\r\n"),
+            SetExpiry(_, _, _) => w.write(b"+OK\r\n"),
             Get(v) => {
                 let var = engine.get_var(v);
                 w.write(format!("${}\r\n{}\r\n", var.len(), var).as_bytes())
