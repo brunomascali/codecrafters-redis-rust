@@ -45,7 +45,7 @@ impl Engine {
             match v.expiry {
                 Some(expiration) if Instant::now() < expiration => v.value.clone(),
                 Some(_) => "$-1\r\n".to_owned(),
-                None => "$-1\r\n".to_owned(),
+                None => v.value.clone(),
             }
         } else {
             "$-1\r\n".to_owned()
