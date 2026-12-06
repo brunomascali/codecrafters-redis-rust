@@ -1,5 +1,7 @@
 use std::{collections::HashMap, time::Instant};
 
+use crate::engine::Value::List;
+
 pub enum Value {
     String(String),
     List(Vec<String>),
@@ -59,6 +61,26 @@ impl Engine {
             }
             Value::String(_) => None,
         }
+    }
+
+    pub fn lrange(&self, key: String, a: usize, b: usize) -> Vec<Value> {
+        let mut values = vec![];
+        if !self.keyspace.contains_key(&key) {
+            return values;
+        }
+        if b <= a {
+            return values;
+        }
+
+        if let Some(e) = self.keyspace.get(&key) {
+            if let List(list) = &e.value {
+                for element in list {
+                    values.push(Value::String(element.clone()));
+                }
+            }
+        }
+
+        return vec![];
     }
 
     fn insert(&mut self, key: String, value: Value, expires_at: Option<Instant>) {

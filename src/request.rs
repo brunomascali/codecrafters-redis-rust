@@ -35,38 +35,52 @@ pub enum Request {
     SetExpiry(String, String, Instant),
     Get(String),
     RPush(String, Vec<String>),
+    LRange(String, usize, usize),
 }
 
 impl Request {
     pub fn from_resp(resp: &Resp) -> Option<Self> {
         match resp {
-            Resp::String(s) if s.eq_ignore_ascii_case("ping") => Some(Self::Ping),
-            Resp::Array(parts) => match &parts.as_slice() {
-                [cmd] if cmd.eq_ignore_ascii_case("ping") => Some(Self::Ping),
-                [cmd, arg] if cmd.eq_ignore_ascii_case("echo") => Some(Self::Echo(arg.clone())),
-                [cmd, a, b] if cmd.eq_ignore_ascii_case("set") => {
-                    Some(Self::Set(a.clone(), b.clone()))
-                }
-                [cmd, a, b, c, d]
-                    if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("ex") =>
-                {
-                    let seconds = u64::from_str_radix(&d, 10).unwrap();
-                    let expiration = Instant::now() + Duration::from_secs(seconds);
-                    Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
-                }
-                [cmd, a, b, c, d]
-                    if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("px") =>
-                {
-                    let millis = u64::from_str_radix(&d, 10).unwrap();
-                    let expiration = Instant::now() + Duration::from_millis(millis);
-                    Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
-                }
-                [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
-                [cmd, a, values @ ..] if cmd.eq_ignore_ascii_case("rpush") => {
-                    Some(Self::RPush(a.clone(), values.to_vec()))
-                }
-                _ => None,
-            },
+            Resp::BulkString(s) if s.eq_ignore_ascii_case("ping") => Some(Self::Ping),
+            Resp::Array(items) => {
+                let parts: Vec<String> = items
+                    .iter()
+                    .map(|r| r.as_str().map(String::from))
+                    .collect::<Option<_>>()?;
+                Self::from_parts(&parts)
+            }
+            _ => None,
+        }
+    }
+
+    fn from_parts(parts: &[String]) -> Option<Self> {
+        match parts {
+            [cmd] if cmd.eq_ignore_ascii_case("ping") => Some(Self::Ping),
+            [cmd, arg] if cmd.eq_ignore_ascii_case("echo") => Some(Self::Echo(arg.clone())),
+            [cmd, a, b] if cmd.eq_ignore_ascii_case("set") => Some(Self::Set(a.clone(), b.clone())),
+            [cmd, a, b, c, d]
+                if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("ex") =>
+            {
+                let seconds = u64::from_str_radix(&d, 10).unwrap();
+                let expiration = Instant::now() + Duration::from_secs(seconds);
+                Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
+            }
+            [cmd, a, b, c, d]
+                if cmd.eq_ignore_ascii_case("set") && c.eq_ignore_ascii_case("px") =>
+            {
+                let millis = u64::from_str_radix(&d, 10).unwrap();
+                let expiration = Instant::now() + Duration::from_millis(millis);
+                Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
+            }
+            [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
+            [cmd, a, values @ ..] if cmd.eq_ignore_ascii_case("rpush") => {
+                Some(Self::RPush(a.clone(), values.to_vec()))
+            }
+            [cmd, a, b, c] if cmd.eq_ignore_ascii_case("lrange") => {
+                let b = usize::from_str_radix(&b, 10).unwrap();
+                let c = usize::from_str_radix(&c, 10).unwrap();
+                Some(Self::LRange(a.clone(), b, c))
+            }
             _ => None,
         }
     }
@@ -79,7 +93,7 @@ pub trait Encode {
 impl Encode for Request {
     fn encode<W: Write>(&self, w: &mut W, engine: &Engine) -> io::Result<usize> {
         match self {
-            Request::Ping => w.write(b"+PONG\r\n"),
+            Ping => w.write(b"+PONG\r\n"),
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
             Set(_, _) => w.write(b"+OK\r\n"),
             SetExpiry(_, _, _) => w.write(b"+OK\r\n"),
@@ -94,6 +108,18 @@ impl Encode for Request {
                 }
                 _ => w.write(WRONGTYPE),
             },
+            LRange(key, b, c) => {
+                let items = engine
+                    .lrange(key.clone(), *b, *c)
+                    .into_iter()
+                    .filter_map(|v| match v {
+                        Value::String(s) => Some(Resp::BulkString(s)),
+                        Value::List(_) => None,
+                    })
+                    .collect();
+                Resp::Array(items).encode(w)?;
+                Ok(0)
+            }
         }
     }
 }
