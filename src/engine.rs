@@ -67,6 +67,23 @@ impl Engine {
         }
     }
 
+    pub fn lpush(&mut self, key: String, value: String) -> Option<usize> {
+        if self.keyspace.get(&key).is_some_and(Entry::is_expired) {
+            self.keyspace.remove(&key);
+        }
+        let entry = self.keyspace.entry(key).or_insert_with(|| Entry {
+            value: Value::List(Vec::new()),
+            expires_at: None,
+        });
+        match &mut entry.value {
+            Value::List(list) => {
+                list.insert(0, value);
+                Some(list.len())
+            }
+            Value::String(_) => None,
+        }
+    }
+
     pub fn lrange(&self, key: String, a: isize, b: isize) -> Vec<Value> {
         let mut values = vec![];
         if !self.keyspace.contains_key(&key) {

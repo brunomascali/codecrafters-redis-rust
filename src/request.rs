@@ -35,6 +35,7 @@ pub enum Request {
     SetExpiry(String, String, Instant),
     Get(String),
     RPush(String, Vec<String>),
+    LPush(String, Vec<String>),
     LRange(String, isize, isize),
 }
 
@@ -76,6 +77,9 @@ impl Request {
             [cmd, a, values @ ..] if cmd.eq_ignore_ascii_case("rpush") => {
                 Some(Self::RPush(a.clone(), values.to_vec()))
             }
+            [cmd, a, values @ ..] if cmd.eq_ignore_ascii_case("lpush") => {
+                Some(Self::LPush(a.clone(), values.to_vec()))
+            }
             [cmd, a, b, c] if cmd.eq_ignore_ascii_case("lrange") => {
                 let b = isize::from_str_radix(&b, 10).unwrap();
                 let c = isize::from_str_radix(&c, 10).unwrap();
@@ -103,6 +107,12 @@ impl Encode for Request {
                 None => w.write(b"$-1\r\n"),
             },
             RPush(key, _) => match engine.get(key) {
+                Some(Value::List(list)) => {
+                    return w.write(format!(":{}\r\n", list.len()).as_bytes());
+                }
+                _ => w.write(WRONGTYPE),
+            },
+            LPush(key, _) => match engine.get(key) {
                 Some(Value::List(list)) => {
                     return w.write(format!(":{}\r\n", list.len()).as_bytes());
                 }

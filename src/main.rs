@@ -86,6 +86,11 @@ fn main() -> Result<(), io::Error> {
                                                     engine.rpush(key.clone(), value);
                                                 }
                                             }
+                                            Request::LPush(key, values) => {
+                                                for value in values {
+                                                    engine.lpush(key.clone(), value);
+                                                }
+                                            }
                                             _ => {}
                                         }
                                         req.encode(conn, &engine)?;
