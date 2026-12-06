@@ -91,9 +91,6 @@ fn main() -> Result<(), io::Error> {
                                                     engine.lpush(key.clone(), value);
                                                 }
                                             }
-                                            Request::LPop(key) => {
-                                                engine.pop(&key);
-                                            }
                                             _ => {}
                                         }
                                         req.encode(conn, &mut engine)?;
