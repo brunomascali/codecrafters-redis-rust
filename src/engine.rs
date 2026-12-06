@@ -37,7 +37,7 @@ impl Engine {
     pub fn get_var(&self, name: &str) -> String {
         if let Some(v) = self.variables.get(name) {
             match v.expiry {
-                Some(t) if t < Instant::now() => v.value.clone(),
+                Some(expiration) if Instant::now() < expiration => v.value.clone(),
                 Some(_) => "$-1\r\n".to_owned(),
                 None => todo!(),
             }
