@@ -11,6 +11,12 @@ use std::{
 
 use mio::{Events, Interest, Poll, Token, net::TcpStream};
 use mio::{event::Event, net::TcpListener};
+use nom::AsBytes;
+
+use crate::{request::Request, resp::parse};
+
+pub mod request;
+pub mod resp;
 
 fn main() -> Result<(), io::Error> {
     let mut poll = Poll::new().unwrap();
@@ -57,7 +63,22 @@ fn main() -> Result<(), io::Error> {
                                     break;
                                 }
                                 Ok(_n) => {
-                                    conn.write_all(b"+PONG\r\n")?;
+                                    let input = str::from_utf8(buf.as_bytes()).unwrap();
+                                    let (_input, resp) = parse(&input).unwrap();
+                                    let request = Request::from_resp(&resp);
+                                    if let Some(req) = request {
+                                        match req {
+                                            Request::Ping => {
+                                                conn.write(b"PONG")?;
+                                            }
+                                            Request::Echo(args) => {
+                                                conn.write(args.as_bytes())?;
+                                            }
+                                        }
+                                    } else {
+                                        println!("Error during parsing");
+                                        break;
+                                    }
                                 }
                                 Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
                                 Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
