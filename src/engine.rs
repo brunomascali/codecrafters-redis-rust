@@ -1,4 +1,4 @@
-use std::{collections::HashMap, time::Instant};
+use std::{cmp::min, collections::HashMap, time::Instant};
 
 use crate::engine::Value::List;
 
@@ -74,6 +74,10 @@ impl Engine {
 
         if let Some(e) = self.keyspace.get(&key) {
             if let List(list) = &e.value {
+                if a >= list.len() {
+                    return values;
+                }
+                let b = min(b, list.len() - 1);
                 for element in &list[a..=b] {
                     values.push(Value::String(element.clone()));
                 }
