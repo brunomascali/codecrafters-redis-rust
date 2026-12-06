@@ -72,11 +72,10 @@ impl Encode for Request {
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
             Set(_, _) => w.write(b"+OK\r\n"),
             SetExpiry(_, _, _) => w.write(b"+OK\r\n"),
-            Get(v) => {
-                let var = engine.get_var(v);
-                println!("VAR = {}", var);
-                w.write(format!("${}\r\n{}\r\n", var.len(), var).as_bytes())
-            }
+            Get(v) => match engine.get_var(v) {
+                Some(var) => w.write(format!("${}\r\n{}\r\n", var.len(), var).as_bytes()),
+                None => w.write(b"$-1\r\n"),
+            },
         }
     }
 }

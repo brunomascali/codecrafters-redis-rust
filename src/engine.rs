@@ -40,15 +40,11 @@ impl Engine {
             },
         );
     }
-    pub fn get_var(&self, name: &str) -> String {
-        if let Some(v) = self.variables.get(name) {
-            match v.expiry {
-                Some(expiration) if Instant::now() < expiration => v.value.clone(),
-                Some(_) => "$-1\r\n".to_owned(),
-                None => v.value.clone(),
-            }
-        } else {
-            "$-1\r\n".to_owned()
+    pub fn get_var(&self, name: &str) -> Option<String> {
+        let v = self.variables.get(name)?;
+        match v.expiry {
+            Some(expiration) if Instant::now() >= expiration => None,
+            _ => Some(v.value.clone()),
         }
     }
 }
