@@ -72,9 +72,6 @@ impl Engine {
         if !self.keyspace.contains_key(&key) {
             return values;
         }
-        if b <= a {
-            return values;
-        }
 
         if let Some(e) = self.keyspace.get(&key) {
             if let List(list) = &e.value {
@@ -89,6 +86,9 @@ impl Engine {
                     b as usize
                 };
                 if a >= list.len() {
+                    return values;
+                }
+                if b <= a {
                     return values;
                 }
                 let b = min(b, list.len() - 1);
