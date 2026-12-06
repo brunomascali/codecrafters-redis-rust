@@ -139,7 +139,7 @@ impl Encode for Request {
                 _ => w.write(b":0\r\n"),
             },
             LPop(key) => match engine.pop(key) {
-                Some(s) => w.write(format!("${}\r\n{}", s.len(), s).as_bytes()),
+                Some(s) => w.write(format!("${}\r\n{}\r\n", s.len(), s).as_bytes()),
                 None => todo!(),
             },
         }
