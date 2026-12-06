@@ -121,7 +121,7 @@ impl Engine {
                     return values;
                 }
                 let b = min(b, list.len() - 1);
-                for element in list.range(a..b) {
+                for element in list.range(a..=b) {
                     values.push(Value::String(element.clone()));
                 }
             }
