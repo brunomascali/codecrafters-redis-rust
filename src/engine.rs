@@ -17,7 +17,11 @@ impl Engine {
         self.variables.insert(name, resp);
     }
 
-    pub fn get_var(&self, name: &str) -> Option<&String> {
-        self.variables.get(name)
+    pub fn get_var(&self, name: &str) -> String {
+        if let Some(v) = self.variables.get(name) {
+            v.clone()
+        } else {
+            "$-1\r\n".to_owned()
+        }
     }
 }
