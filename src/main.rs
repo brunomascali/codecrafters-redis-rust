@@ -13,7 +13,10 @@ use mio::{Events, Interest, Poll, Token, net::TcpStream};
 use mio::{event::Event, net::TcpListener};
 use nom::AsBytes;
 
-use crate::{request::Request, resp::parse};
+use crate::{
+    request::{Encode, Request},
+    resp::parse,
+};
 
 pub mod request;
 pub mod resp;
@@ -67,17 +70,7 @@ fn main() -> Result<(), io::Error> {
                                     let (_input, resp) = parse(&input).unwrap();
                                     let request = Request::from_resp(&resp);
                                     if let Some(req) = request {
-                                        match req {
-                                            Request::Ping => {
-                                                conn.write(b"+PONG\r\n")?;
-                                            }
-                                            Request::Echo(args) => {
-                                                conn.write(
-                                                    format!("${}\r\n{}\r\n", args.len(), args)
-                                                        .as_bytes(),
-                                                )?;
-                                            }
-                                        }
+                                        req.encode(conn)?;
                                     } else {
                                         println!("Error during parsing");
                                         break;

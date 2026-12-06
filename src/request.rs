@@ -1,4 +1,7 @@
-use std::array;
+use std::{
+    array,
+    io::{self, Write},
+};
 
 use nom::{
     IResult, Parser,
@@ -32,6 +35,19 @@ impl Request {
                 _ => None,
             },
             _ => None,
+        }
+    }
+}
+
+pub trait Encode {
+    fn encode<W: Write>(&self, w: &mut W) -> io::Result<usize>;
+}
+
+impl Encode for Request {
+    fn encode<W: Write>(&self, w: &mut W) -> io::Result<usize> {
+        match self {
+            Request::Ping => w.write(b"+PONG\r\n"),
+            Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
         }
     }
 }
