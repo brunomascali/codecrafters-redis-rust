@@ -91,7 +91,6 @@ impl Encode for Request {
             },
             RPush(key, _) => match engine.get(key) {
                 Some(Value::List(list)) => {
-                    println!("kkkkkkkkkk");
                     return w.write(format!(":{}\r\n", list.len()).as_bytes());
                 }
                 _ => w.write(WRONGTYPE),
