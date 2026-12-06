@@ -134,7 +134,7 @@ impl Encode for Request {
             }
             LLen(key) => match engine.get(key) {
                 Some(Value::List(l)) => w.write(format!(":{}\r\n", l.len()).as_bytes()),
-                _ => w.write(WRONGTYPE),
+                _ => w.write(b":0\r\n"),
             },
         }
     }
