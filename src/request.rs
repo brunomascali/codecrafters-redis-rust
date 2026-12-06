@@ -64,7 +64,6 @@ impl Request {
                 [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
                 [cmd, a] if cmd.eq_ignore_ascii_case("rpush") => {
                     let values = parts.as_slice()[2..].to_vec();
-                    println!("{:?}", values);
                     Some(Self::RPush(a.clone(), values))
                 }
                 _ => None,
@@ -91,7 +90,10 @@ impl Encode for Request {
                 None => w.write(b"$-1\r\n"),
             },
             RPush(key, _) => match engine.get(key) {
-                Some(Value::List(list)) => w.write(format!(":{}\r\n", list.len()).as_bytes()),
+                Some(Value::List(list)) => {
+                    println!("kkkkkkkkkk");
+                    return w.write(format!(":{}\r\n", list.len()).as_bytes());
+                }
                 _ => w.write(WRONGTYPE),
             },
         }
