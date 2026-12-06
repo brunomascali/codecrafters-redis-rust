@@ -86,6 +86,7 @@ impl Request {
                 let c = isize::from_str_radix(&c, 10).unwrap();
                 Some(Self::LRange(a.clone(), b, c))
             }
+            [cmd, a] if cmd.eq_ignore_ascii_case("llen") => Some(Self::LLen(a.clone())),
             _ => None,
         }
     }
@@ -128,7 +129,6 @@ impl Encode for Request {
                         Value::List(_) => None,
                     })
                     .collect();
-                println!("items: {:?}", items);
                 Resp::Array(items).encode(w)?;
                 Ok(0)
             }
