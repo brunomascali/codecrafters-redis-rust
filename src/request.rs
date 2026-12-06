@@ -95,11 +95,11 @@ impl Request {
 }
 
 pub trait Encode {
-    fn encode<W: Write>(&self, w: &mut W, engine: &Engine) -> io::Result<usize>;
+    fn encode<W: Write>(&self, w: &mut W, engine: &mut Engine) -> io::Result<usize>;
 }
 
 impl Encode for Request {
-    fn encode<W: Write>(&self, w: &mut W, engine: &Engine) -> io::Result<usize> {
+    fn encode<W: Write>(&self, w: &mut W, engine: &mut Engine) -> io::Result<usize> {
         match self {
             Ping => w.write(b"+PONG\r\n"),
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
@@ -138,7 +138,10 @@ impl Encode for Request {
                 Some(Value::List(l)) => w.write(format!(":{}\r\n", l.len()).as_bytes()),
                 _ => w.write(b":0\r\n"),
             },
-            LPop(_) => todo!(),
+            LPop(key) => match engine.pop(key) {
+                Some(s) => w.write(format!("${}\r\n{}", s.len(), s).as_bytes()),
+                None => todo!(),
+            },
         }
     }
 }

@@ -1,6 +1,6 @@
 use std::{
     cmp::{max, min},
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     time::Instant,
 };
 
@@ -8,7 +8,7 @@ use crate::engine::Value::List;
 
 pub enum Value {
     String(String),
-    List(Vec<String>),
+    List(VecDeque<String>),
 }
 
 struct Entry {
@@ -50,11 +50,11 @@ impl Engine {
         }
     }
 
-    pub fn pop(&mut self, key: &str) -> String {
+    pub fn pop(&mut self, key: &str) -> Option<String> {
         match self.keyspace.get_mut(key) {
             Some(entry) => match &mut entry.value {
                 List(items) => {
-                    return items.pop().unwrap_or("$-1\r\n".to_string());
+                    return items.pop_front();
                 }
                 Value::String(_) => todo!(),
             },
@@ -67,12 +67,12 @@ impl Engine {
             self.keyspace.remove(&key);
         }
         let entry = self.keyspace.entry(key).or_insert_with(|| Entry {
-            value: Value::List(Vec::new()),
+            value: Value::List(VecDeque::new()),
             expires_at: None,
         });
         match &mut entry.value {
             Value::List(list) => {
-                list.push(value);
+                list.push_back(value);
                 Some(list.len())
             }
             Value::String(_) => None,
@@ -84,7 +84,7 @@ impl Engine {
             self.keyspace.remove(&key);
         }
         let entry = self.keyspace.entry(key).or_insert_with(|| Entry {
-            value: Value::List(Vec::new()),
+            value: Value::List(VecDeque::new()),
             expires_at: None,
         });
         match &mut entry.value {
@@ -122,7 +122,7 @@ impl Engine {
                 }
                 let b = min(b, list.len() - 1);
                 println!("a {} b {}", a, b);
-                for element in &list[a..=b] {
+                for element in list.range(a..b) {
                     values.push(Value::String(element.clone()));
                 }
             }
