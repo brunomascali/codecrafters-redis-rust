@@ -11,7 +11,7 @@ struct Variable {
 }
 
 pub struct Engine {
-    pub variables: HashMap<String, Variable>,
+    variables: HashMap<String, Variable>,
 }
 
 impl Engine {

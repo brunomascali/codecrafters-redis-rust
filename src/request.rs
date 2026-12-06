@@ -74,6 +74,7 @@ impl Encode for Request {
             SetExpiry(_, _, _) => w.write(b"+OK\r\n"),
             Get(v) => {
                 let var = engine.get_var(v);
+                println!("VAR = {}", var);
                 w.write(format!("${}\r\n{}\r\n", var.len(), var).as_bytes())
             }
         }
