@@ -35,7 +35,7 @@ pub enum Request {
     SetExpiry(String, String, Instant),
     Get(String),
     RPush(String, Vec<String>),
-    LRange(String, usize, usize),
+    LRange(String, isize, isize),
 }
 
 impl Request {
@@ -77,8 +77,8 @@ impl Request {
                 Some(Self::RPush(a.clone(), values.to_vec()))
             }
             [cmd, a, b, c] if cmd.eq_ignore_ascii_case("lrange") => {
-                let b = usize::from_str_radix(&b, 10).unwrap();
-                let c = usize::from_str_radix(&c, 10).unwrap();
+                let b = isize::from_str_radix(&b, 10).unwrap();
+                let c = isize::from_str_radix(&c, 10).unwrap();
                 Some(Self::LRange(a.clone(), b, c))
             }
             _ => None,

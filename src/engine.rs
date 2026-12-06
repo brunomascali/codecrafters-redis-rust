@@ -1,4 +1,8 @@
-use std::{cmp::min, collections::HashMap, time::Instant};
+use std::{
+    cmp::{max, min},
+    collections::HashMap,
+    time::Instant,
+};
 
 use crate::engine::Value::List;
 
@@ -63,7 +67,7 @@ impl Engine {
         }
     }
 
-    pub fn lrange(&self, key: String, a: usize, b: usize) -> Vec<Value> {
+    pub fn lrange(&self, key: String, a: isize, b: isize) -> Vec<Value> {
         let mut values = vec![];
         if !self.keyspace.contains_key(&key) {
             return values;
@@ -74,6 +78,16 @@ impl Engine {
 
         if let Some(e) = self.keyspace.get(&key) {
             if let List(list) = &e.value {
+                let a = if a < 0 {
+                    max(list.len() - (a as usize), 0)
+                } else {
+                    a as usize
+                };
+                let b = if b < 0 {
+                    max(list.len() - (b as usize), 0)
+                } else {
+                    b as usize
+                };
                 if a >= list.len() {
                     return values;
                 }
