@@ -80,7 +80,7 @@ impl Engine {
             }
         }
 
-        return vec![];
+        return values;
     }
 
     fn insert(&mut self, key: String, value: Value, expires_at: Option<Instant>) {
