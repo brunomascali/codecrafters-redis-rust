@@ -15,7 +15,7 @@ use mio::{event::Event, net::TcpListener};
 use nom::AsBytes;
 
 use crate::{
-    engine::Engine,
+    engine::{Engine, Value::List},
     request::{Encode, Request},
     resp::parse,
 };

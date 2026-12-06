@@ -37,6 +37,7 @@ pub enum Request {
     RPush(String, Vec<String>),
     LPush(String, Vec<String>),
     LRange(String, isize, isize),
+    LLen(String),
 }
 
 impl Request {
@@ -131,6 +132,10 @@ impl Encode for Request {
                 Resp::Array(items).encode(w)?;
                 Ok(0)
             }
+            LLen(key) => match engine.get(key) {
+                Some(Value::List(l)) => w.write(format!(":{}\r\n", l.len()).as_bytes()),
+                _ => w.write(WRONGTYPE),
+            },
         }
     }
 }
