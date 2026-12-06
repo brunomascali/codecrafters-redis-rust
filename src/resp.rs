@@ -39,7 +39,6 @@ fn parse_bulk_string(input: &str) -> IResult<&str, String> {
 
 // `*<n>\r\n` followed by n strings
 pub fn parse_array(input: &str) -> IResult<&str, Vec<String>> {
-    println!("input: {}", input);
     let (input, n) = delimited(tag("*"), dec_u32, crlf).parse(input)?;
     count(parse_string, n as usize).parse(input)
 }
