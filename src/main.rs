@@ -78,6 +78,9 @@ fn main() -> Result<(), io::Error> {
                                             Request::Set(var, value) => {
                                                 engine.set_var(var, value);
                                             }
+                                            Request::SetExpiry(var, value, expiry) => {
+                                                engine.set_expiryng_var(var, value, expiry);
+                                            }
                                             _ => {}
                                         }
                                         req.encode(conn, &engine)?;

@@ -31,8 +31,14 @@ impl Engine {
         );
     }
 
-    pub fn set_expiryng_var(&mut self, name: String, value: String, expiry: Option<Instant>) {
-        self.variables.insert(name, Variable { value, expiry });
+    pub fn set_expiryng_var(&mut self, name: String, value: String, expiry: Instant) {
+        self.variables.insert(
+            name,
+            Variable {
+                value,
+                expiry: Some(expiry),
+            },
+        );
     }
     pub fn get_var(&self, name: &str) -> String {
         if let Some(v) = self.variables.get(name) {
