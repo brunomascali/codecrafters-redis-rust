@@ -63,6 +63,7 @@ impl Request {
                 [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
                 [cmd, a] if cmd.eq_ignore_ascii_case("rpush") => {
                     let values = parts.as_slice()[2..].to_vec();
+                    println!("{:?}", values);
                     Some(Self::RPush(a.clone(), values))
                 }
                 _ => None,
