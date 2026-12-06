@@ -69,7 +69,7 @@ fn main() -> Result<(), io::Error> {
                                     if let Some(req) = request {
                                         match req {
                                             Request::Ping => {
-                                                conn.write(b"PONG")?;
+                                                conn.write(b"+PONG\r\n")?;
                                             }
                                             Request::Echo(args) => {
                                                 conn.write(
