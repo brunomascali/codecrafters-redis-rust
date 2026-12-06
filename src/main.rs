@@ -76,10 +76,13 @@ fn main() -> Result<(), io::Error> {
                                     if let Some(req) = request {
                                         match req.clone() {
                                             Request::Set(var, value) => {
-                                                engine.set_var(var, value);
+                                                engine.set(var, value);
                                             }
                                             Request::SetExpiry(var, value, expiry) => {
-                                                engine.set_expiryng_var(var, value, expiry);
+                                                engine.set_with_expiry(var, value, expiry);
+                                            }
+                                            Request::RPush(key, value) => {
+                                                engine.rpush(key, value);
                                             }
                                             _ => {}
                                         }

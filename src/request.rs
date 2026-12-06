@@ -18,7 +18,13 @@ use nom::{
     sequence::{delimited, preceded, terminated},
 };
 
-use crate::{engine::Engine, request::Request::*, resp::Resp};
+use crate::{
+    engine::{Engine, Value},
+    request::Request::*,
+    resp::Resp,
+};
+
+const WRONGTYPE: &[u8] = b"-WRONGTYPE Operation against a key holding the wrong kind of value\r\n";
 
 #[derive(Debug, Clone)]
 pub enum Request {
@@ -27,6 +33,7 @@ pub enum Request {
     Set(String, String),
     SetExpiry(String, String, Instant),
     Get(String),
+    RPush(String, String),
 }
 
 impl Request {
@@ -54,6 +61,9 @@ impl Request {
                     Some(Self::SetExpiry(a.clone(), b.clone(), expiration))
                 }
                 [cmd, a] if cmd.eq_ignore_ascii_case("get") => Some(Self::Get(a.clone())),
+                [cmd, a, b] if cmd.eq_ignore_ascii_case("rpush") => {
+                    Some(Self::RPush(a.clone(), b.clone()))
+                }
                 _ => None,
             },
             _ => None,
@@ -72,9 +82,14 @@ impl Encode for Request {
             Echo(args) => w.write(format!("${}\r\n{}\r\n", args.len(), args).as_bytes()),
             Set(_, _) => w.write(b"+OK\r\n"),
             SetExpiry(_, _, _) => w.write(b"+OK\r\n"),
-            Get(v) => match engine.get_var(v) {
-                Some(var) => w.write(format!("${}\r\n{}\r\n", var.len(), var).as_bytes()),
+            Get(key) => match engine.get(key) {
+                Some(Value::String(s)) => w.write(format!("${}\r\n{}\r\n", s.len(), s).as_bytes()),
+                Some(Value::List(_)) => w.write(WRONGTYPE),
                 None => w.write(b"$-1\r\n"),
+            },
+            RPush(key, _) => match engine.get(key) {
+                Some(Value::List(list)) => w.write(format!(":{}\r\n", list.len()).as_bytes()),
+                _ => w.write(WRONGTYPE),
             },
         }
     }

@@ -1,50 +1,67 @@
-use std::{
-    collections::HashMap,
-    time::{self, Instant},
-};
+use std::{collections::HashMap, time::Instant};
 
-use crate::resp::Resp;
+pub enum Value {
+    String(String),
+    List(Vec<String>),
+}
 
-struct Variable {
-    value: String,
-    expiry: Option<Instant>,
+struct Entry {
+    value: Value,
+    expires_at: Option<Instant>,
+}
+
+impl Entry {
+    fn is_expired(&self) -> bool {
+        matches!(self.expires_at, Some(t) if Instant::now() >= t)
+    }
 }
 
 pub struct Engine {
-    variables: HashMap<String, Variable>,
+    keyspace: HashMap<String, Entry>,
 }
 
 impl Engine {
     pub fn new() -> Self {
         Self {
-            variables: HashMap::new(),
+            keyspace: HashMap::new(),
         }
     }
 
-    pub fn set_var(&mut self, name: String, value: String) {
-        self.variables.insert(
-            name,
-            Variable {
-                value,
-                expiry: None,
-            },
-        );
+    pub fn set(&mut self, key: String, value: String) {
+        self.insert(key, Value::String(value), None);
     }
 
-    pub fn set_expiryng_var(&mut self, name: String, value: String, expiry: Instant) {
-        self.variables.insert(
-            name,
-            Variable {
-                value,
-                expiry: Some(expiry),
-            },
-        );
+    pub fn set_with_expiry(&mut self, key: String, value: String, expires_at: Instant) {
+        self.insert(key, Value::String(value), Some(expires_at));
     }
-    pub fn get_var(&self, name: &str) -> Option<String> {
-        let v = self.variables.get(name)?;
-        match v.expiry {
-            Some(expiration) if Instant::now() >= expiration => None,
-            _ => Some(v.value.clone()),
+
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        let entry = self.keyspace.get(key)?;
+        if entry.is_expired() {
+            None
+        } else {
+            Some(&entry.value)
         }
+    }
+
+    pub fn rpush(&mut self, key: String, value: String) -> Option<usize> {
+        if self.keyspace.get(&key).is_some_and(Entry::is_expired) {
+            self.keyspace.remove(&key);
+        }
+        let entry = self.keyspace.entry(key).or_insert_with(|| Entry {
+            value: Value::List(Vec::new()),
+            expires_at: None,
+        });
+        match &mut entry.value {
+            Value::List(list) => {
+                list.push(value);
+                Some(list.len())
+            }
+            Value::String(_) => None,
+        }
+    }
+
+    fn insert(&mut self, key: String, value: Value, expires_at: Option<Instant>) {
+        self.keyspace.insert(key, Entry { value, expires_at });
     }
 }
