@@ -72,7 +72,10 @@ fn main() -> Result<(), io::Error> {
                                                 conn.write(b"PONG")?;
                                             }
                                             Request::Echo(args) => {
-                                                conn.write(args.as_bytes())?;
+                                                conn.write(
+                                                    format!("${}\r\n{}\r\n", args.len(), args)
+                                                        .as_bytes(),
+                                                )?;
                                             }
                                         }
                                     } else {
